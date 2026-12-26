@@ -1,0 +1,194 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roue du hasard violette</title>
+<style>
+*{box-sizing:border-box}
+body{
+font-family:Arial,sans-serif;text-align:center;
+background:linear-gradient(145deg,#f8f3ff,#e9dcff,#f4eaff);
+color:#392451;padding:16px;min-height:100vh
+}
+h1{color:#7542a5;font-size:30px}
+h3{color:#7542a5}
+.wheel{position:relative;width:min(90vw,350px);margin:25px auto}
+canvas{width:100%;height:auto;filter:drop-shadow(0 7px 10px #68418b35)}
+.pointer{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:30px;color:#52277c;z-index:2}
+button{
+border:0;border-radius:22px;padding:12px 19px;
+background:linear-gradient(135deg,#a77bd5,#7441a6);
+color:white;font-weight:bold;cursor:pointer;margin:5px;
+box-shadow:0 3px 7px #68418b25;
+transition:.2s
+}
+button:hover{filter:brightness(1.08);transform:scale(1.03)}
+button:disabled{opacity:.5;cursor:default}
+input{
+padding:12px;border:2px solid #c7a8e8;
+border-radius:12px;width:min(65%,260px);
+font-size:15px;background:#fffaff;color:#392451
+}
+input:focus{outline:2px solid #a77bd5}
+#result{
+font-weight:bold;font-size:20px;min-height:55px;
+margin:20px auto;color:#663493;
+background:#ffffffa8;border-radius:16px;
+padding:14px;max-width:380px
+}
+.item{
+display:flex;justify-content:space-between;align-items:center;
+background:#ffffffc9;border:1px solid #e0cef5;
+border-radius:12px;padding:10px;margin:7px auto;
+max-width:390px;text-align:left;gap:8px;
+box-shadow:0 2px 5px #68418b10
+}
+.item span{overflow-wrap:anywhere}
+.del{background:linear-gradient(135deg,#bb91dc,#8c5bb7);margin:0;padding:8px 12px}
+.reset{background:linear-gradient(135deg,#8060a5,#523477)}
+#count{color:#80609c;font-size:14px}
+</style>
+</head>
+<body>
+
+<h1>💜 Ma roue du hasard 💜</h1>
+<p>Laisse le hasard choisir ton prochain objectif !</p>
+
+<div class="wheel">
+<div class="pointer">▼</div>
+<canvas id="wheel" width="600" height="600"></canvas>
+</div>
+
+<button id="spin">🎡 TOURNER LA ROUE</button>
+<div id="result">Quel sera ton prochain défi ?</div>
+
+<h3>✧ Ajouter un objectif ✧</h3>
+<input id="newItem" placeholder="Écris ton objectif..." maxlength="55">
+<button id="add">＋ Ajouter</button>
+
+<h3>✧ Mes objectifs ✧</h3>
+<p id="count"></p>
+<div id="list"></div>
+
+<button class="reset" id="reset">↺ Réinitialiser</button>
+
+<script>
+(function(){
+const defaults=[
+"Lire 10 pages 📚","Faire un dessin 🎨",
+"Ranger ton bureau 🧹","Apprendre 5 mots 🌍",
+"Écouter une musique 🎵","Faire une promenade 🚶",
+"Écrire une histoire ✍️","Faire un puzzle 🧩",
+"Préparer un goûter 🍓","Prendre une photo 📸",
+"Découvrir un fait intéressant 💡",
+"Faire une activité créative ✂️"
+];
+
+const colors=[
+"#eadcfb","#d8c0f2","#c8a9e8","#b994df",
+"#aa7bd4","#bd9be5","#d3b9ed","#e4d1f6",
+"#a982cf","#c7afe6","#ddc8f2","#bda0df"
+];
+
+let items=[...defaults],rotation=0,busy=false;
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+const arc=()=>2*Math.PI/items.length;
+
+function draw(){
+ctx.clearRect(0,0,600,600);
+if(!items.length){
+ctx.beginPath();ctx.arc(300,300,285,0,Math.PI*2);
+ctx.fillStyle="#e4d3f5";ctx.fill();
+ctx.fillStyle="#7542a5";ctx.font="bold 25px Arial";
+ctx.textAlign="center";ctx.fillText("Ajoute un objectif !",300,310);
+return;
+}
+items.forEach((item,i)=>{
+let a=rotation+i*arc()-Math.PI/2;
+ctx.beginPath();ctx.moveTo(300,300);
+ctx.arc(300,300,285,a,a+arc());ctx.closePath();
+ctx.fillStyle=colors[i%colors.length];ctx.fill();
+ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.stroke();
+ctx.save();ctx.translate(300,300);ctx.rotate(a+arc()/2);
+ctx.textAlign="right";ctx.fillStyle="#43275e";
+ctx.font="bold 19px Arial";ctx.fillText(item,260,7,220);
+ctx.restore();
+});
+ctx.beginPath();ctx.arc(300,300,38,0,Math.PI*2);
+ctx.fillStyle="#f8f0ff";ctx.fill();
+ctx.strokeStyle="#9a6ac3";ctx.lineWidth=5;ctx.stroke();
+ctx.fillStyle="#7542a5";ctx.font="bold 18px Arial";
+ctx.textAlign="center";ctx.fillText("GO!",300,307);
+}
+
+function render(){
+const list=document.getElementById("list");
+list.replaceChildren();
+items.forEach((item,i)=>{
+const row=document.createElement("div");row.className="item";
+const label=document.createElement("span");label.textContent=item;
+const del=document.createElement("button");
+del.className="del";del.textContent="✕";
+del.onclick=()=>{
+if(busy)return;
+items.splice(i,1);draw();render();
+document.getElementById("result").textContent="Objectif supprimé !";
+};
+row.append(label,del);list.append(row);
+});
+document.getElementById("count").textContent=items.length+" objectif(s)";
+document.getElementById("spin").disabled=busy||!items.length;
+}
+
+function addItem(){
+if(busy)return;
+const input=document.getElementById("newItem");
+const value=input.value.trim();
+if(!value){
+document.getElementById("result").textContent="Écris d'abord un objectif !";
+return;
+}
+items.push(value);input.value="";
+draw();render();
+document.getElementById("result").textContent="💜 Objectif ajouté : "+value;
+input.focus();
+}
+
+document.getElementById("add").addEventListener("click",addItem);
+document.getElementById("newItem").addEventListener("keydown",e=>{
+if(e.key==="Enter"){e.preventDefault();addItem();}
+});
+
+document.getElementById("reset").addEventListener("click",()=>{
+if(busy)return;
+items=[...defaults];rotation=0;draw();render();
+document.getElementById("result").textContent="Roue réinitialisée ! 💜";
+});
+
+document.getElementById("spin").addEventListener("click",()=>{
+if(busy||!items.length)return;
+busy=true;render();
+const start=rotation;
+const extra=2*Math.PI*(5+Math.random()*4)+Math.random()*2*Math.PI;
+const begin=performance.now(),duration=4500;
+function animate(now){
+const t=Math.min(1,(now-begin)/duration);
+rotation=start+extra*(1-Math.pow(1-t,4));draw();
+if(t<1)requestAnimationFrame(animate);
+else{
+const angle=(((-rotation)%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+const index=Math.floor(angle/arc())%items.length;
+document.getElementById("result").textContent="💜 Ton objectif : "+items[index];
+busy=false;render();
+}
+}
+requestAnimationFrame(animate);
+});
+draw();render();
+})();
+</script>
+</body>
+</html>
